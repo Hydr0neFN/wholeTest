@@ -1,3 +1,5 @@
+**English** · [繁體中文](README.zh-TW.md)
+
 # Reaction Game - Test Programs
 
 Simplified 3-device test to validate all hardware before building the full game.
