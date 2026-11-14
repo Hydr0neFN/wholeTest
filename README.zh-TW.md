@@ -91,4 +91,4 @@ pio run -e joystick_test -t upload   # Joystick
 
 ## 授權
 
-這個 repo 沒有 LICENSE 檔，專案性質標為：Educational project - Reaction Reimagined Game。
+MIT License，詳見 [LICENSE](LICENSE)。專案性質標為：Educational project - Reaction Reimagined Game。

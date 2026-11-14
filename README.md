@@ -91,4 +91,4 @@ Pins, roles and MAC addresses: [docs/hardware.md](docs/hardware.md). Copy steps 
 
 ## License
 
-There is no LICENSE file in this repo. The project is labelled: Educational project - Reaction Reimagined Game.
+MIT License. See [LICENSE](LICENSE). The project is labelled: Educational project - Reaction Reimagined Game.
