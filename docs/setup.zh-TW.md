@@ -65,16 +65,16 @@ reaction-game-test/
 從 `/mnt/project/` 複製以下檔案至 `lib/ui/`：
 
 - `ui.c`
-- ~~`ui_MainScreen.c`~~ **請使用所提供的修正版 `ui_MainScreen.c`（取消了 player4 的註解 + SPIFFS 路徑）**
+- ~~`ui_MainScreen.c`~~ **請用附的修正版 `ui_MainScreen.c`（取消了 player4 的註解 + SPIFFS 路徑）**
 - `display.cpp`
 - `lgfx_conf.cpp`
 - `ui_helpers.c`
 
-**重要事項**：修正後的 `ui_MainScreen.c` 檔案具有：
+**重要事項**：修正版的 `ui_MainScreen.c` 做了這幾件事：
 
 - 取消所有 4 位玩家的註解（先前 player4 已被停用）
 - 取消所有 4 個 playerReady 圓圈的註解
-- 使用 SPIFFS 路徑取代編譯後的點陣圖參照（`"S:/player1.png"` 格式）
+- 改用 SPIFFS 路徑，不再參照編譯進去的點陣圖（`"S:/player1.png"` 格式）
 
 ## 3. 準備 SPIFFS 檔案
 
