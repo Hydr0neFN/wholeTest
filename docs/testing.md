@@ -6,23 +6,25 @@ Flash all three programs, open a serial monitor on each board at 115200 baud, an
 
 ## 1. Power on sequence
 
-1. **Display** - Should show "START" screen with player circles
+1. **Display** - Should show "START" with the player circles (the "GO" image is also visible until the first IDLE arrives)
 2. **Host** - Should print "Host ready!" with paired devices
 3. **Joystick 1** - Should print "Joystick ready!" and pair with host
 4. **Joystick 2** - Same as above
 
 ## 2. Expected game flow
 
+The display lines below assume that it is on channel 6; `display_test.cpp` does not set the channel itself.
+
 **Phase 1: IDLE (3 seconds)**
 
 - Host: Rainbow animation on NeoPixels
 - Display: "START" text shown
-- Audio: "Get ready" voice
+- Audio: `ready.mp3`
 
 **Phase 2: COUNTDOWN (3 seconds)**
 
 - Host: Red blinking NeoPixels
-- Display: Shows countdown numbers (3, 2, 1)
+- Display: nothing new (countdown digits are not implemented)
 - Audio: Voice counts "Three", "Two", "One"
 
 **Phase 3: GO SIGNAL**
@@ -35,19 +37,21 @@ Flash all three programs, open a serial monitor on each board at 115200 baud, an
 **Phase 4: REACTION (wait for button presses)**
 
 - Joysticks: Detect button press, send reaction time
-- Host: Updates NeoPixel rings (Green=valid, Red=penalty)
-- Display: Shows reaction times
+- Host: prints each time. The ring colour it sets is painted over by the GO animation
+- Display: no times (joysticks send them to the host only)
 
 **Phase 5: RESULTS (5 seconds)**
 
 - Serial: Prints winner
 - Audio: Victory fanfare
-- Display: Shows winner with times
-- NeoPixels: Winner's rings green, loser's red
+- Display: no results screen
+- NeoPixels: rings 1 and 2 green, centre ring rainbow
 
 **Loop**: Returns to IDLE after 5 seconds
 
 ## 3. Serial monitor output
+
+An example with made-up times, abridged: audio log lines are left out.
 
 **Host (115200 baud)**:
 

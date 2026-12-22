@@ -1,94 +1,67 @@
 [English](README.md) · **繁體中文**
 
-# 反應遊戲 - 測試程式
+# wholeTest
 
-在開始做完整遊戲之前，先用三台裝置把所有硬體驗過一遍：一台 host ESP32、一台 display ESP32-S3，再加兩支 ESP8266 搖桿。
+寫 [Reaction Time Duel](https://github.com/Hydr0neFN/ReactionTimeDuel) 之前跑的硬體檢查：一顆 ESP32 能不能同時推五個 LED 燈環和喇叭、用 ESP-NOW 連上觸控螢幕和兩支搖桿，再量出按鈕反應時間。三支小程式、兩位玩家，反覆玩同一種反應回合。已封存，完整的遊戲在另一個 repo。
 
-## 一眼看過
+## 一回合
 
-| | |
-|---|---|
-| 問題 | 完整遊戲需要 ESP-NOW 連線、音訊、NeoPixels 和 800x480 觸控螢幕都正常，所以先做這個測試逐項確認。 |
-| 做了什麼 | 同一個 PlatformIO 專案裡的三支小韌體：host 跑遊戲狀態，display 畫 UI，兩支搖桿量按鍵反應時間再送回 host。 |
-| 結果 | 範例序列埠輸出顯示 display 和兩支搖桿都配對成功，回報的反應時間是 234 ms 和 456 ms。 |
-| 技術 | PlatformIO、Arduino framework、ESP-NOW、LVGL、LovyanGFX、Adafruit NeoPixel、ESP8266Audio |
-| 狀態 | archived |
-
-## 運作方式
-
-```
-                   ESP-NOW, WiFi channel 6
-   +----------------+            +-------------------+
-   |  Host ESP32    |<---------->|  Display ESP32-S3 |
-   |  game states   |            |  800x480 UI       |
-   +-------+--------+            +-------------------+
-           |
-      +----+----+
-      |         |
-+-----------+ +-----------+
-| Stick 1   | | Stick 2   |
-| ESP8266   | | ESP8266   |
-+-----------+ +-----------+
+```mermaid
+sequenceDiagram
+    participant D as 顯示器（ESP32-S3）
+    participant H as 主機（ESP32）
+    participant J as 兩支搖桿（ESP8266）
+    H->>D: IDLE、3、2、1、GO（廣播）
+    H->>J: 同一個廣播
+    Note over J: 收到 GO 開始計時
+    J->>H: 反應時間（ms）
+    Note over H: 序列埠印出贏家，5 秒後重來
 ```
 
-host 負責狀態機和計時。它把目前狀態用 ESP-NOW 送給 display 和兩支搖桿，同時控制 NeoPixel 燈環和音效。搖桿收到 GO 訊號就開始計時，按下按鍵再把反應時間送回 host。display 的圖片從 SPIFFS 讀，host 的 MP3 也放在 SPIFFS，經 MAX98357A 播出來。
+主機先待機 3 秒，每秒倒數一次，共三次，然後發 GO。中間沒有隨機延遲，節奏背得起來。GO 的時候按鈕已經按著就算犯規，10 秒內沒按也算犯規。
 
-## 遇到的問題與修正
+## 看得到什麼
 
-SquareLine 產生的 `ui_MainScreen.c` 把 player 4 停用了，第四位玩家不會出現在畫面上。修正版把 4 位玩家和 4 個 playerReady 圓圈全部取消註解，圖片也改成 SPIFFS 路徑，格式像 `"S:/player1.png"`，不再用編譯進去的點陣圖。
+- LED 燈環：待機彩虹，倒數時紅燈閃，GO 變綠。
+- 喇叭（經 I2S 擴大機）：「ready」、「three、two、one」、嗶聲，有贏家時放號角聲。
+- 反應時間和贏家：印在主機的序列埠，115200 baud。
 
-共用的標頭檔和 UI 函式庫檔案不在這個 repo 裡。第一次建置前，要從 `/mnt/project/` 複製到 `include/` 和 `lib/ui/`，步驟寫在 [docs/setup.md](docs/setup.md)。
+目前程式的已知缺口：
 
-這個測試只接兩支搖桿，所以 host 只追蹤 Player 1 和 Player 2。有效按下會讓該玩家的燈環變綠，懲罰則是變紅。範例那次跑出 234 ms 和 456 ms。
+- `display_test.cpp` 沒有設定 Wi-Fi 頻道，另外兩支都固定在 channel 6。照現在的程式，顯示器應該收不到任何封包，要自己補上那一行。
+- 就算收得到，顯示器也只有「START」、「GO」和玩家圓圈，拿不到反應時間。
+- 主機會把玩家的燈環設成紅或綠，但 GO 的動畫馬上又蓋過去。
 
-## 建置與執行
+## 接線
 
-要全部建置，或一次只建一台：
+| 板子 | 腳位 | 接到 |
+|---|---|---|
+| 主機 | GPIO4 | NeoPixel 資料線（5 個 12 顆燈環） |
+| 主機 | GPIO25 / 26 / 27 | I2S DOUT / BCLK / LRC（MAX98357A） |
+| 搖桿 | GPIO14 | 按鈕接地（用內建上拉） |
+
+顯示器是 7 吋 800x480 的 ESP32-S3 觸控開發板，平行 RGB 面板。三支程式用寫死的 MAC 位址互相找，要換成自己板子的；見[硬體](docs/hardware.zh-TW.md)。
+
+## 建置
+
+用 PlatformIO。
 
 ```bash
-pio run
+pio run -e display_test -t upload
+pio run -e host_test -t upload
+pio run -e host_test -t uploadfs        # the MP3 files, from data_host/
+pio run -e joystick_test -t upload      # joystick 1
+pio run -e joystick2_test -t upload     # joystick 2
 ```
 
-```bash
-pio run -e display_test
-pio run -e host_test
-pio run -e joystick_test
-```
+UI 圖片直接編進顯示器韌體，不用另外上傳檔案。
 
-上傳：
+## 其他文件
 
-```bash
-pio run -e display_test -t upload    # Display
-pio run -e host_test -t upload       # Host
-pio run -e joystick_test -t upload   # Joystick
-```
-
-大致大小：display 韌體 ~1.2 MB（LVGL + UI）、host 韌體 ~1.0 MB（音訊 + ESP-NOW）、搖桿韌體 ~300 KB（極簡）、display SPIFFS ~100 KB（圖片）、host SPIFFS ~500 KB（音訊檔）。
-
-## 專案結構
-
-| 路徑 | 內容 |
-|---|---|
-| `platformio.ini` | PlatformIO 設定（3 個 environment）與 build flags |
-| `partitions.csv` | display 建置用的分區表 |
-| `include/` | 共用標頭檔：protocol、遊戲型別、音訊、display、UI |
-| `lib/ui/` | SquareLine Studio 產生的 UI 檔 |
-| `src/` | `display_test.cpp`、`host_test.cpp`、`joystick_test.cpp` |
-| `scripts/` | `copy_data.py`，建置前填 `data/` 的腳本 |
-| `test/` | PlatformIO 單元測試資料夾（空殼） |
-
-接腳、角色和 MAC 位址看 [docs/hardware.md](docs/hardware.md)。複製步驟和 SPIFFS 檔案看 [docs/setup.md](docs/setup.md)。開機順序、遊戲流程和序列埠輸出看 [docs/testing.md](docs/testing.md)。常見問題看 [docs/troubleshooting.md](docs/troubleshooting.md)。
-
-## 限制與待辦
-
-- 測試只用 2 支搖桿，完整遊戲才有 4 位玩家。
-- 搖桿要加 MPU-6050 晃動偵測。
-- 實作完整遊戲狀態機（5 回合、計分）。
-- 補齊其餘音訊檔（共 20+ 個）。
-- 做完整 UI 畫面（Join、Mode Select、Results、Winner）。
-- display 加上觸控輸入處理。
-- 實作 `Protocol.h` 裡所有 display 指令。
+- [設置說明](docs/setup.zh-TW.md)：專案結構、檔案、搖桿 ID。
+- [測試流程](docs/testing.zh-TW.md)：上電順序和序列埠輸出。
+- [疑難排解](docs/troubleshooting.zh-TW.md)。
 
 ## 授權
 
-MIT License，詳見 [LICENSE](LICENSE)。專案性質標為：Educational project - Reaction Reimagined Game。
+MIT License，見 [LICENSE](LICENSE)。教學用專案 Reaction Reimagined Game。
